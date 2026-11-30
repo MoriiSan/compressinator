@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Compressinator</title>
+<link rel="icon" type="image/png" href="/src-tauri/icons/32x32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  color-scheme: light;
+  --paper: #e9e3df;
+  --card: #f7f2ef;
+  --surface: #efe8e4;
+  --track: #d5dce7;
+  --ink: #16243a;
+  --mut: #34445e;
+  --faint: #495871;
+  --line: #778296;
+  --acc: #253b60;
+  --red: #a03236;
+  --green: #356044;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 32px 20px 28px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.dropzone {
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 24px 18px;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dropzone.is-dragover {
+  border-color: var(--acc);
+  background: #e0e5ed;
+}
+
+.dropzone-title {
+  font-weight: 800;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.dropzone-sub {
+  font-size: 13px;
+  color: var(--faint);
+  margin-top: 4px;
+}
+
+.file-strip {
+  margin-top: 14px;
+  position: relative;
+  padding: 11px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+
+.file-strip[hidden] {
+  display: none;
+}
+
+.file-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: normal;
+}
+
+.video-queue {
+  margin-top: 14px;
+}
+
+.video-queue h2 {
+  font-size: 13px;
+}
+
+.video-queue ul {
+  display: grid;
+  padding-left: 34px;
+  gap: 14px;
+  list-style: none;
+  padding-right: 8px;
+  margin-top: 10px;
+}
+
+.video-queue li {
+  position: relative;
+  min-width: 0;
+}
+
+.video-queue .file-strip {
+  margin-top: 0;
+}
+
+.queue-grip {
+  display: none;
+}
+
+.video-queue .queue-grip {
+  position: absolute;
+  top: 50%;
+  left: -33px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.video-queue .queue-grip:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+.video-queue .queue-grip::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.4px) 0 0 / 5px 5px;
+}
+
+.video-queue .queue-grip:active,
+.video-queue .queue-grip.is-dragging {
+  cursor: grabbing;
+}
+
+.video-queue .queue-grip.is-held {
+  border-color: var(--acc);
+  background: #ffda00;
+  color: var(--ink);
+  cursor: grabbing;
+}
+
+.video-queue .file-strip:has(> .queue-grip.is-held) {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+
+.video-queue.is-order-locked ul {
+  padding-left: 0;
+}
+
+.video-queue.is-order-locked .queue-grip {
+  display: none;
+}
+
+.video-queue li[data-drop="before"] {
+  margin-top: 54px;
+}
+
+.video-queue li[data-drop="after"] {
+  margin-bottom: 54px;
+}
+
+.video-queue li[data-drop]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 48px;
+  border-radius: 7px;
+  background: rgb(255 218 0 / 25%);
+  pointer-events: none;
+}
+
+.video-queue li[data-drop="before"]::before {
+  top: -58px;
+}
+
+.video-queue li[data-drop="after"]::before {
+  bottom: -58px;
+}
+
+.video-queue .file-strip:has(> .queue-grip.is-dragging) > :not(.queue-grip) {
+  opacity: 0.4;
+}
+
+.queue-drag-preview {
+  position: fixed;
+  z-index: 10;
+  margin: 0;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(37 59 96 / 24%);
+  pointer-events: none;
+}
+
+.video-queue .queue-name,
+.queue-drag-preview .queue-name {
+  display: block;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.video-queue [data-status="Failed"],
+.video-queue [data-status="Cancelled"] {
+  color: var(--red);
+}
+
+.video-summary {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+}
+
+.video-summary .video-tile {
+  align-self: stretch;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 44px;
+  padding: 0;
+  gap: 2px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--card);
+  line-height: 1;
+}
+
+.video-thumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.trim-toggle-label {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px;
+  border-radius: 3px;
+  background: #ffda00;
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.video-tile:disabled .trim-toggle-label {
+  display: none;
+}
+
+.video-summary .video-tile:disabled {
+  opacity: 1;
+}
+
+.video-duration {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: rgba(22, 36, 58, 0.85);
+  font-size: 9px;
+}
+
+.video-name {
+  width: 100%;
+  padding: 0 0 2px;
+  margin-bottom: 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+
+.video-name:focus {
+  border-bottom-color: var(--acc);
+  text-overflow: clip;
+}
+
+.video-detail {
+  color: var(--faint);
+}
+
+.video-detail:empty,
+.video-duration:empty {
+  display: none;
+}
+
+.video-output {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+  color: var(--acc);
+}
+
+.output-estimate {
+  color: var(--acc);
+  font-weight: 600;
+}
+
+.video-status {
+  background: var(--track);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.video-status.is-complete {
+  background: #dce7d5;
+  color: #2f563b;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .video-summary {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .video-output {
+    grid-column: 2;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.toolbar[hidden] {
+  display: none;
+}
+
+button {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--acc);
+  background: var(--card);
+  color: var(--acc);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  box-shadow: 3px 3px 0 var(--acc);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#pick-btn {
+  background: var(--track);
+}
+
+#cancel-btn {
+  background: var(--red);
+  color: var(--card);
+}
+
+#compress-btn {
+  background: #ffda00;
+  font-weight: 600;
+}
+
+#compress-btn:disabled {
+  background: var(--track);
+  color: var(--faint);
+  border-color: var(--line);
+  opacity: 1;
+}
+
+.trim-controls {
+  flex: 1 0 100%;
+  min-width: 0;
+  border: 0;
+}
+
+.trim-title {
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  color: var(--card);
+  font-weight: 600;
+  text-shadow: 0 1px 3px var(--ink), 0 0 5px var(--ink);
+  pointer-events: none;
+}
+
+.trim-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 160px;
+  max-height: 320px;
+  object-fit: contain;
+  background: var(--ink);
+  border-radius: 6px;
+  color: var(--card);
+}
+
+.trim-preview[hidden],
+.trim-playback-status:empty {
+  display: none;
+}
+
+.trim-media {
+  position: relative;
+}
+
+.trim-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border-color: var(--card);
+  border-radius: 50%;
+  background: rgb(22 36 58 / 85%);
+  color: var(--card);
+}
+
+.trim-play::before {
+  content: "";
+  margin-left: 3px;
+  border-block: 8px solid transparent;
+  border-left: 12px solid currentColor;
+}
+
+.trim-play.is-playing::before {
+  width: 12px;
+  height: 15px;
+  margin: 0;
+  border: 0;
+  border-inline: 4px solid currentColor;
+}
+
+.trim-playback-status {
+  color: var(--mut);
+}
+
+.trim-time {
+  position: absolute;
+  right: clamp(3px, calc(100% - var(--end) + 5px), calc(100% - 10ch));
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgb(22 36 58 / 85%);
+  color: var(--card);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.trim-timeline {
+  --start: 0%;
+  --end: 100%;
+  --playhead: 0%;
+  --filmstrip-height: clamp(38px, 9vw, 60px);
+  position: absolute;
+  inset: auto 22px 10px;
+}
+
+.trim-filmstrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  height: var(--filmstrip-height);
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 4px;
+}
+
+.trim-filmstrip button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--track);
+}
+
+.trim-filmstrip button:focus-visible {
+  outline-offset: -3px;
+}
+
+.trim-filmstrip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trim-filmstrip img:not([src]) {
+  visibility: hidden;
+}
+
+.trim-selection,
+.trim-playhead {
+  position: absolute;
+  pointer-events: none;
+}
+
+.trim-selection {
+  inset: 0;
+  border-radius: 4px;
+  background: linear-gradient(to right,
+    rgb(247 242 239 / 76%) 0 var(--start),
+    transparent var(--start) var(--end),
+    rgb(247 242 239 / 76%) var(--end) 100%);
+}
+
+.trim-selection::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(100% - var(--end)) 0 var(--start);
+  border: 1px solid var(--card);
+  border-radius: 5px;
+}
+
+.trim-playhead {
+  inset: 0 auto 0 var(--playhead);
+  width: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--card);
+  transform: translateX(-1px);
+}
+
+.trim-playhead::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px 2px 4px 4px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.trim-handle {
+  appearance: none;
+  position: absolute;
+  inset: 0 auto 0 -9px;
+  width: calc(100% + 18px);
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+#trim-start-handle {
+  transform: translateX(-9px);
+}
+
+#trim-end-handle {
+  transform: translateX(9px);
+}
+
+.trim-handle::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: var(--filmstrip-height);
+  border: 0;
+  background:
+    linear-gradient(var(--card), var(--card)) left 7px center / 1px 22px no-repeat,
+    linear-gradient(var(--card), var(--card)) right 7px center / 1px 22px no-repeat,
+    var(--acc);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+#trim-start-handle::-webkit-slider-thumb {
+  border-radius: 4px 0 0 4px;
+}
+
+#trim-end-handle::-webkit-slider-thumb {
+  border-radius: 0 4px 4px 0;
+}
+
+.trim-handle:focus-visible {
+  z-index: 1;
+}
+
+.trim-handle:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #ffda00;
+  outline-offset: -4px;
+}
+
+.progress-box {
+  flex: 1 0 100%;
+}
+
+.progress-row[hidden],
+.progress-box:has(.progress-row[hidden]):has(.status-msg:empty) {
+  display: none;
+}
+
+.progress-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6ch;
+  align-items: center;
+  gap: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--mut);
+  text-align: right;
+}
+
+.progress-value {
+  white-space: nowrap;
+}
+
+progress {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--track);
+  border: 1px solid var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+progress::-webkit-progress-value {
+  background: var(--acc);
+  transition: width 0.12s linear;
+}
+
+progress::-moz-progress-bar {
+  background: var(--acc);
+}
+
+.status-msg {
+  overflow-wrap: anywhere;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.status-msg.ok {
+  color: var(--green);
+}
+
+.status-msg.err {
+  color: var(--red);
+}
+
+/* Real App Footer */
+footer.app-footer {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
+.footer-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.footer-icon {
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.footer-title {
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.footer-title span {
+  color: var(--acc);
+}
+
+.footer-stack {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.footer-note {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.settings-card {
+  min-inline-size: 0;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.card-banner {
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+
+#output-settings {
+  min-inline-size: 0;
+  border: 0;
+}
+
+.settings-card > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.settings-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-card > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.settings-card[open] > summary::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.settings-card:not([open]) > summary {
+  border-bottom: 0;
+}
+
+.settings-card > summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+
+.encoding-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.output-format-row {
+  border-bottom: 0;
+}
+
+.output-format-row:has(#frame-rate-control[hidden]),
+.video-encoder-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#video-codec-control[hidden] {
+  display: none;
+}
+
+.rate-control-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.encoding-row label {
+  display: block;
+  padding-top: 0;
+  margin-bottom: 4px;
+}
+
+.target-size-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 10px;
+}
+
+.target-size-controls input[type="range"] {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.size-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.size-presets button {
+  padding: 4px 8px;
+  font-size: 10px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.size-presets button[aria-pressed="true"] {
+  background: var(--track);
+}
+
+.crf-header,
+.crf-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crf-header {
+  justify-content: space-between;
+}
+
+.crf-header label {
+  margin-bottom: 0;
+}
+
+.crf-badges,
+.crf-scale {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+}
+
+.crf-badges span {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--track);
+  color: var(--acc);
+}
+
+#crf-readout {
+  font-weight: 600;
+}
+
+#crf-quality[data-quality="lossless"] {
+  background: #dcebe0;
+  color: var(--green);
+}
+
+#crf-quality[data-quality="compact"] {
+  background: #f7e6ae;
+  color: #5e4100;
+}
+
+.crf-scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px;
+  color: var(--faint);
+}
+
+.crf-scale span:last-child {
+  text-align: right;
+}
+
+.settings-actions {
+  padding: 12px;
+}
+
+.form-row label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  padding-top: 6px;
+}
+
+.control-col select,
+.control-col input[type="number"] {
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.control-col select {
+  appearance: none;
+  padding-right: 30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--acc) 50%),
+    linear-gradient(135deg, var(--acc) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+@media (forced-colors: active) {
+  .control-col select {
+    appearance: auto;
+    padding-right: 10px;
+    background-image: none;
+  }
+}
+
+.control-col select:focus,
+.control-col input[type="number"]:focus {
+  border-color: var(--acc);
+}
+
+.control-col select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control-col input[type="range"] {
+  width: 100%;
+  accent-color: var(--acc);
+  margin-top: 6px;
+}
+
+.control-col small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--faint);
+  line-height: 1.45;
+}
+
+#legacy-control[hidden], #output-format-note:empty {
+  display: none;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding-top: 4px;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--acc);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checkbox-row small {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .form-row label {
+    padding-top: 0;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="panel">
+    <div id="dropzone" class="dropzone">
+      <div class="dropzone-title">Drop Videos Here</div>
+      <div class="dropzone-sub">Supports MP4, MOV, MKV, AVI, and WEBM</div>
+      <div style="margin-top: 14px;">
+        <button type="button" id="pick-btn">Choose Videos</button>
+      </div>
+      <div id="ffmpeg-status" class="status-msg" role="status" hidden></div>
+    </div>
+
+    <section class="video-queue" id="video-queue" aria-labelledby="video-queue-title" hidden>
+      <h2 id="video-queue-title">Video queue</h2>
+      <ul id="video-queue-list"></ul>
+    </section>
+
+    <template id="video-queue-card">
+      <div class="file-strip queue-card">
+        <button type="button" class="queue-grip" title="Drag to reorder"></button>
+        <button type="button" class="file-remove queue-remove">&times;</button>
+        <div class="video-summary">
+          <button type="button" class="video-tile" disabled>
+            <span aria-hidden="true">▶</span>
+            <img class="video-thumbnail" alt="" hidden />
+            <span class="video-duration"></span>
+            <span class="trim-toggle-label" aria-hidden="true"><span>&#9986;</span><span class="trim-toggle-text">Trim</span></span>
+          </button>
+          <div>
+            <button type="button" class="video-name queue-name"></button>
+            <div class="video-detail queue-metadata"></div>
+            <div class="video-detail queue-source-size"></div>
+          </div>
+          <div class="video-output">
+            <span class="video-status queue-status"></span>
+            <span class="video-detail output-estimate queue-estimate" title="Approximate output size. Actual encoded size can vary."></span>
+          </div>
+        </div>
+        <div class="progress-box">
+          <div class="progress-row" hidden>
+            <progress aria-label="Encoding progress" max="100" value="0"></progress>
+            <span class="mono progress-value">0.0%</span>
+          </div>
+          <div class="status-msg" role="status"></div>
+        </div>
+      </div>
+    </template>
+
+    <div class="file-strip" id="selected-file-card" tabindex="-1" hidden>
+      <button type="button" class="queue-grip" id="selected-queue-grip" title="Drag to reorder"></button>
+      <button type="button" class="file-remove" id="remove-file-btn" aria-label="Remove selected video" title="Remove selected video" hidden>&times;</button>
+      <div class="video-summary">
+        <button type="button" class="video-tile" id="trim-toggle" aria-labelledby="trim-toggle-label" aria-controls="trim-controls" aria-expanded="false" disabled>
+          <span aria-hidden="true">▶</span>
+          <img class="video-thumbnail" id="video-thumbnail" alt="" hidden />
+          <span class="video-duration" id="video-duration"></span>
+          <span class="trim-toggle-label"><span aria-hidden="true">&#9986;</span><span id="trim-toggle-label">Trim</span></span>
+        </button>
+        <div>
+          <input type="text" class="video-name" id="selected-file-label" aria-label="Output filename" autocomplete="off" spellcheck="false" />
+          <div class="video-detail" id="video-metadata"></div>
+          <div class="video-detail" id="source-size"></div>
+        </div>
+        <div class="video-output">
+          <span class="video-status" id="progress-label">Idle</span>
+          <span class="video-detail output-estimate" id="estimated-output-size" title="Approximate output size. Actual encoded size can vary."></span>
+        </div>
+      </div>
+      <fieldset class="trim-controls" id="trim-controls" aria-labelledby="trim-title" hidden>
+        <div class="trim-editor">
+          <div class="trim-media">
+            <img id="trim-preview" class="trim-preview" alt="Video frame preview" />
+            <video id="trim-player" class="trim-preview" aria-label="Selected clip playback" preload="metadata" playsinline hidden></video>
+            <span class="trim-title" id="trim-title">Trim video</span>
+            <button type="button" id="trim-play" class="trim-play" aria-label="Play clip"></button>
+            <div id="trim-timeline" class="trim-timeline">
+              <div id="trim-filmstrip" class="trim-filmstrip"></div>
+              <div class="trim-selection" aria-hidden="true"></div>
+              <div class="trim-playhead" aria-hidden="true"></div>
+              <span class="trim-time" id="trim-preview-time">0:00.00</span>
+              <input id="trim-start-handle" class="trim-handle" type="range" min="0" step="any" aria-label="Trim start" />
+              <input id="trim-end-handle" class="trim-handle" type="range" min="0" step="any" aria-label="Trim end" />
+            </div>
+          </div>
+          <div id="trim-playback-status" class="trim-playback-status" role="status"></div>
+        </div>
+      </fieldset>
+      <div class="progress-box">
+        <div class="progress-row" id="progress-row" hidden>
+          <progress id="progress-bar" aria-label="Encoding progress" max="100" value="0"></progress>
+          <span id="progress-pct" class="mono progress-value">0.0%</span>
+        </div>
+        <div id="status-msg" role="status" class="status-msg"></div>
+      </div>
+    </div>
+
+    <details class="settings-card" open>
+      <summary class="card-banner" id="settings-title">Output Settings</summary>
+      <fieldset id="output-settings" aria-labelledby="settings-title">
+
+        <div class="form-row encoding-row output-format-row">
+          <div class="control-col">
+            <label for="output-format">Format / Container</label>
+            <select id="output-format" aria-describedby="output-format-note">
+              <option value="mp4">MP4 (MPEG-4)</option>
+              <option value="mkv">MKV (Matroska)</option>
+              <option value="mov">MOV (QuickTime)</option>
+              <option value="webm">WebM</option>
+              <option value="gif">GIF (Animated)</option>
+            </select>
+            <small id="output-format-note"></small>
+          </div>
+          <div class="control-col" id="frame-rate-control">
+            <label for="opt-frame-rate">Frame Rate (FPS)</label>
+            <select id="opt-frame-rate">
+              <option value="">Same as source</option>
+              <option value="24">24 fps</option>
+              <option value="25">25 fps</option>
+              <option value="30">30 fps</option>
+              <option value="50">50 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="compression-controls">
+          <div class="form-row encoding-row video-encoder-row" id="video-codec-control">
+            <div class="control-col">
+              <label for="opt-codec">Video Encoder</label>
+              <select id="opt-codec">
+                <option value="libx264">H.264 / AVC (Balanced)</option>
+                <option value="libx264-fast">H.264 / AVC (Fast)</option>
+                <option value="libx265">H.265 / HEVC (Balanced)</option>
+                <option value="libx265-fast">H.265 / HEVC (Fast)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row encoding-row rate-control-row">
+            <div class="control-col">
+              <label for="opt-method">Compression Method</label>
+              <select id="opt-method">
+                <option value="target_size">Target file size</option>
+                <option value="target_quality">Quality Factor (CRF)</option>
+              </select>
+            </div>
+
+            <div class="control-col" id="row-target-size">
+              <label for="opt-target-size">Target Size (MB)</label>
+              <div class="target-size-controls">
+                <input type="range" id="target-size-slider" min="0" max="1000" value="0" aria-label="Target size" aria-valuetext="Auto" />
+                <input type="number" id="opt-target-size" min="0.1" max="10240" step="0.1" placeholder="Auto" />
+              </div>
+              <div class="size-presets" role="group" aria-label="Target size presets">
+                <button type="button" data-target-size="10" aria-pressed="false">10 MB</button>
+                <button type="button" data-target-size="20" aria-pressed="false">20 MB · Discord</button>
+                <button type="button" data-target-size="50" aria-pressed="false">50 MB</button>
+                <button type="button" data-target-size="100" aria-pressed="false">100 MB</button>
+              </div>
+            </div>
+
+            <div class="control-col" id="row-target-quality" hidden>
+              <div class="crf-header">
+                <label for="opt-crf">Quality Factor (CRF)</label>
+                <div class="crf-badges">
+                  <span id="crf-quality" data-quality="balanced">Balanced High</span>
+                  <span id="crf-readout" aria-hidden="true">23</span>
+                </div>
+              </div>
+              <input type="range" id="opt-crf" min="18" max="32" value="23" />
+              <div class="crf-scale" aria-hidden="true">
+                <span>18 (Visually Lossless)</span>
+                <span>25</span>
+                <span>32 (Small File)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row" id="legacy-control">
+            <label for="opt-legacy">Make video compatible with old devices?</label>
+            <div class="control-col checkbox-row">
+              <input type="checkbox" id="opt-legacy" />
+              <small>Uses conservative H.264 Baseline settings for older phones, TVs, and media players.</small>
+            </div>
+          </div>
+          <div class="settings-actions">
+            <button type="button" id="reset-options-btn">Reset settings</button>
+          </div>
+        </div>
+      </fieldset>
+    </details>
+
+    <div class="toolbar" id="compression-actions" hidden>
+      <button type="button" id="cancel-btn" hidden>Cancel</button>
+      <button type="button" id="compress-btn" hidden>Compress Video</button>
+    </div>
+  </section>
+
+  <footer class="app-footer">
+    <div class="footer-brand">
+      <img class="footer-icon" src="/src-tauri/icons/32x32.png" alt="" width="24" height="24" />
+      <span class="footer-title">COMPRESS<span>INATOR</span></span>
+      <span class="footer-stack" id="app-version" hidden></span>
+      <span class="footer-stack">by MoriiSan</span>
+    </div>
+    <span class="footer-note">Local offline encoding</span>
+  </footer>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
