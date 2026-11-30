@@ -756,12 +756,17 @@ footer.app-footer {
 .footer-brand {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-brand-title {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
 
 .footer-icon {
-  align-self: center;
   width: 24px;
   height: 24px;
   border-radius: 4px;
@@ -1275,8 +1280,10 @@ footer.app-footer {
 
   <footer class="app-footer">
     <div class="footer-brand">
-      <img class="footer-icon" src="/src-tauri/icons/32x32.png" alt="" width="24" height="24" />
-      <span class="footer-title">COMPRESS<span>INATOR</span></span>
+      <span class="footer-brand-title">
+        <img class="footer-icon" src="/src-tauri/icons/32x32.png" alt="" width="24" height="24" />
+        <span class="footer-title">COMPRESS<span>INATOR</span></span>
+      </span>
       <span class="footer-stack" id="app-version" hidden></span>
       <span class="footer-stack">by MoriiSan</span>
     </div>
